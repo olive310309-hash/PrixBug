@@ -3,6 +3,7 @@ from email.utils import format_datetime
 from datetime import datetime, timezone, timedelta
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import veille
+REAL_TG = veille.tg  # certains tests remplacent veille.tg
 
 NOW = int(time.time() * 1000)
 def rfc(h):
@@ -555,7 +556,7 @@ class DirectEtEconomies(unittest.TestCase):
         orig, old = veille.urllib.request.urlopen, os.environ.get("TELEGRAM_TOKEN")
         veille.urllib.request.urlopen, os.environ["TELEGRAM_TOKEN"] = fake, " 123:ABC \n"
         try:
-            self.assertEqual(veille.tg("getChat", {"chat_id": " @prixbug "}), {"id": 1})
+            self.assertEqual(REAL_TG("getChat", {"chat_id": " @prixbug "}), {"id": 1})
         finally:
             veille.urllib.request.urlopen = orig
             if old is None:
