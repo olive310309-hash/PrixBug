@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PrixBug, erreurs de prix</title>
+<meta name="claude:search" content="Site futuriste au thème cristal qui recense les vraies erreurs de prix des boutiques en ligne, vérifiées sur la page du marchand. On parcourt des cartes en verre avec photo, prix effondré, prix habituel et lien direct vers l'offre, on filtre par catégorie et par baisse, et on rejoint les alertes Telegram gratuites ou premium. Fond nuit avec aurores, icônes en cristal facetté.">
+<meta name="description" content="Les vraies erreurs de prix des boutiques en ligne, vérifiées sur le site du marchand, avec alertes Telegram.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: futuriste, net, sûr de lui ; honnête sur les limites (prix vérifié, peut expirer).
+   IDEA: une vitrine de cristal la nuit : chaque erreur de prix est un éclat de verre taillé qui capte la lumière.
+   PICTURE: un grand prisme facetté qui réfracte un ticket de prix, puis le fil de cartes en verre.
+   COLOUR and TYPE: nuit #060814, glace cyan #5ef2ff, éclat rose #ff4fa3 pour les baisses ; Unbounded pour titres et prix, Inter pour le texte.
+   LAYOUT: barre de verre, héros centré sur le prisme, bande de chiffres, filtres, grille de cartes, vérification en 3 temps, offres Telegram, règles, pied. */
+:root{color-scheme:dark;--bg:#060814;--ink:#eef3ff;--mut:#9aa6c8;--ice:#5ef2ff;--rose:#ff4fa3;--mint:#4dffb5;--glass:rgba(255,255,255,.06);--glass2:rgba(255,255,255,.1);--edge:rgba(255,255,255,.16)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;background:radial-gradient(40% 35% at 18% 12%,rgba(94,242,255,.18),transparent 70%),radial-gradient(35% 30% at 85% 8%,rgba(255,79,163,.16),transparent 70%),radial-gradient(45% 40% at 60% 85%,rgba(77,255,181,.08),transparent 70%),linear-gradient(180deg,#060814,#090d20 60%,#060814)}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.glass{background:linear-gradient(160deg,rgba(255,255,255,.11),rgba(255,255,255,.03));border:1px solid var(--edge);border-radius:22px;backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 20px 50px -20px rgba(0,0,0,.7)}
+.disp{font-family:Unbounded,Inter,sans-serif;letter-spacing:-.01em}
+:focus-visible{outline:2px solid var(--ice);outline-offset:3px;border-radius:10px}
+.bar{position:sticky;top:12px;z-index:10;margin:12px auto 0;max-width:1240px;padding:0 max(4vw,16px)}
+.bar .glass{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;justify-content:space-between;padding:10px 14px 10px 16px;border-radius:18px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font:700 20px Unbounded,sans-serif}
+.logo svg{width:34px;height:34px}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav a{text-decoration:none;color:var(--mut);font-weight:600;font-size:15px;padding:10px 12px;border-radius:12px}
+nav a:hover{color:var(--ink);background:var(--glass)}
+.cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:14px;border:1px solid rgba(94,242,255,.5);background:linear-gradient(135deg,rgba(94,242,255,.28),rgba(255,79,163,.22));color:#fff;font:600 15px Inter,sans-serif;text-decoration:none;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 24px -8px rgba(94,242,255,.5);white-space:nowrap}
+.cta:hover{filter:brightness(1.15)}
+.ghost{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 14px;border-radius:14px;border:1px solid var(--edge);background:var(--glass);color:var(--ink);font:600 14px Inter,sans-serif;text-decoration:none;cursor:pointer}
+.hero{position:relative;text-align:center;padding:clamp(40px,7vw,88px) max(4vw,16px) 30px}
+.prism{position:relative;width:min(560px,92vw);aspect-ratio:1.5;margin:0 auto -40px}
+.prism svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+h1{font:700 clamp(30px,5.4vw,56px)/1.05 Unbounded,sans-serif;margin:0 auto 16px;max-width:18ch;text-wrap:balance;position:relative}
+h1 em{font-style:normal;background:linear-gradient(90deg,var(--ice),#b9fbff 40%,var(--rose));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{max-width:60ch;margin:0 auto 26px;color:var(--mut);font-size:17px}
+.hero .acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+@media(prefers-reduced-motion:no-preference){.float{animation:float 7s ease-in-out infinite}.shine{animation:shine 5s linear infinite}}
+@keyframes float{50%{transform:translateY(-10px)}}
+@keyframes shine{from{stroke-dashoffset:400}to{stroke-dashoffset:0}}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:34px 0 0;padding:6px;text-align:left}
+.stats div{padding:16px 18px;border-left:1px solid var(--edge)}.stats div:first-child{border:0}
+.stats b{display:block;font:700 clamp(22px,3vw,30px)/1.1 Unbounded,sans-serif}
+.stats span{font-size:13px;color:var(--mut)}
+section{padding:clamp(40px,6vw,72px) 0 0}
+h2{font:700 clamp(24px,3vw,32px)/1.1 Unbounded,sans-serif;margin:0 0 6px}
+.sub{color:var(--mut);margin:0 0 20px}
+.filters{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr)) auto;gap:10px;padding:12px;align-items:end}
+.filters label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:0 0 4px 4px}
+input,select{width:100%;min-height:44px;font:inherit;font-size:16px;color:var(--ink);background:rgba(4,7,20,.55);border:1px solid var(--edge);border-radius:12px;padding:9px 12px}
+select option{background:#0b1024}
+.toggle{display:flex;gap:4px;background:rgba(4,7,20,.55);border:1px solid var(--edge);border-radius:12px;padding:3px}
+.toggle button{flex:1;min-height:36px;border:0;border-radius:9px;background:transparent;color:var(--mut);font:600 13px Inter,sans-serif;padding:0 12px;cursor:pointer;white-space:nowrap}
+.toggle button[aria-pressed=true]{background:var(--glass2);color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+.state{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:16px 4px 14px;font-size:13px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:18px}
+.card{position:relative;display:flex;flex-direction:column;overflow:hidden}
+@media(prefers-reduced-motion:no-preference){.card{transition:transform .25s,box-shadow .25s}.card:hover{transform:translateY(-4px);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 28px 60px -24px rgba(94,242,255,.35)}}
+.pic{position:relative;aspect-ratio:4/3;background:radial-gradient(60% 60% at 50% 40%,rgba(94,242,255,.14),transparent 70%),rgba(4,7,20,.5);display:grid;place-items:center;border-bottom:1px solid var(--edge)}
+.pic img{width:100%;height:100%;object-fit:contain;padding:14px;background:#fff}
+.pic .gem{width:42%;height:auto}
+.shard{position:absolute;bottom:12px;right:12px;font:700 18px/1 Unbounded,sans-serif;color:#fff;padding:9px 14px;clip-path:polygon(10% 0,100% 0,90% 100%,0 100%);background:linear-gradient(135deg,var(--rose),#ff8ac6 55%,#ffc2e0);text-shadow:0 1px 2px rgba(120,0,60,.5);white-space:nowrap}
+.tags{position:absolute;left:12px;top:12px;display:flex;gap:6px;flex-wrap:wrap}
+.pill{font-size:12px;font-weight:700;padding:4px 9px;border-radius:99px;background:rgba(6,8,20,.78);border:1px solid var(--edge);white-space:nowrap}
+.pill.ok{color:var(--mint);border-color:rgba(77,255,181,.4)}.pill.off{color:var(--mut)}.pill.lock{color:var(--rose);border-color:rgba(255,79,163,.45)}.pill.demo{color:#ffe27a;border-color:rgba(255,226,122,.45)}
+.body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
+.meta{font-size:13px;color:var(--mut);display:flex;gap:6px;flex-wrap:wrap}
+.card h3{margin:0;font-size:17px;line-height:1.3;font-weight:600}
+.price{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.now{font:700 30px/1 Unbounded,sans-serif;background:linear-gradient(90deg,#fff,var(--ice));-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+.was{color:var(--mut);text-decoration:line-through;white-space:nowrap}
+.note{font-size:13px;color:var(--mut);margin:0}
+.card .go{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap;padding-top:8px}
+.card.expired{opacity:.62}.card.expired .now{background:none;color:var(--mut)}
+.empty{grid-column:1/-1;text-align:center;padding:44px 20px}
+.empty svg{width:70px;height:70px;margin-bottom:8px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.step{padding:22px}
+.step svg{width:54px;height:54px;margin-bottom:10px}
+.step h3{margin:0 0 6px;font:700 16px/1.3 Unbounded,sans-serif}
+.step p{margin:0;color:var(--mut);font-size:15px}
+.plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;max-width:880px}
+.plan{padding:26px;display:flex;flex-direction:column;gap:12px}
+.plan.best{border-color:rgba(94,242,255,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 0 1px rgba(94,242,255,.15),0 30px 80px -30px rgba(94,242,255,.45)}
+.plan .amt{font:700 32px/1 Unbounded,sans-serif}.plan .amt small{font:500 14px Inter,sans-serif;color:var(--mut)}
+.plan ul{margin:0 0 8px;padding:0;list-style:none;display:grid;gap:8px}
+.plan li{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.plan li svg{flex:none;width:18px;height:18px;margin-top:3px}
+.plan .cta,.plan .ghost{margin-top:auto}
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.rules .glass{padding:22px}.rules h3{margin:0 0 8px;font-size:16px}
+.rules p,.rules li{color:var(--mut);font-size:15px;margin:0 0 6px}.rules ul{padding-left:18px;margin:0}
+footer{margin-top:72px;border-top:1px solid var(--edge);padding:26px 0 40px;color:var(--mut);font-size:13px}
+footer .wrap{display:flex;gap:10px 30px;flex-wrap:wrap;justify-content:space-between}
+@media(max-width:900px){.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.filters .q,.filters .toggle{grid-column:1/-1}.steps,.rules{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats div:nth-child(3){border:0}.plans{grid-template-columns:minmax(0,1fr)}nav{display:none}.prism{margin-bottom:-20px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <linearGradient id="gIce" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6fdff"/><stop offset=".45" stop-color="#5ef2ff"/><stop offset="1" stop-color="#2a6cff"/></linearGradient>
+  <linearGradient id="gDeep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b3a7a"/><stop offset="1" stop-color="#0a1230"/></linearGradient>
+  <symbol id="gem" viewBox="0 0 100 100">
+   <path d="M50 4 88 30 76 84 50 96 24 84 12 30Z" fill="url(#gDeep)"/>
+   <path d="M50 4 88 30 50 40Z" fill="#c9fbff" opacity=".9"/>
+   <path d="M50 4 12 30 50 40Z" fill="#5ef2ff" opacity=".75"/>
+   <path d="M12 30 50 40 24 84Z" fill="#2a6cff" opacity=".7"/>
+   <path d="M88 30 50 40 76 84Z" fill="#ff4fa3" opacity=".55"/>
+   <path d="M24 84 50 40 76 84 50 96Z" fill="#5ef2ff" opacity=".35"/>
+   <path d="M50 4 88 30 76 84 50 96 24 84 12 30Z" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.4"/>
+   <path d="M30 18 40 12" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9"/>
+  </symbol>
+  <symbol id="check" viewBox="0 0 20 20"><path d="M10 1 18 6 18 14 10 19 2 14 2 6Z" fill="url(#gIce)"/><path d="m6 10 3 3 5-6" fill="none" stroke="#06223a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+ </defs>
+</svg>
+
+<div class="bar"><div class="glass">
+ <a class="logo" href="#top"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#gem"/></svg>PrixBug</a>
+ <nav aria-label="Sections"><a href="#fil">Erreurs du moment</a><a href="#verif">Vérification</a><a href="#alertes">Alertes</a><a href="#regles">Avant de commander</a></nav>
+ <a class="cta" href="#alertes">Recevoir les alertes</a>
+</div></div>
+
+<header class="hero" id="top"><div style="max-width:1240px;margin:0 auto">
+ <div class="prism float" aria-hidden="true">
+  <svg viewBox="0 0 600 400">
+   <defs>
+    <linearGradient id="beam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".9"/></linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
+   </defs>
+   <ellipse cx="300" cy="350" rx="190" ry="22" fill="#5ef2ff" opacity=".14" filter="url(#glow)"/>
+   <path d="M0 214 240 196" stroke="url(#beam)" stroke-width="5" stroke-linecap="round"/>
+   <path d="M368 188 600 120" stroke="#5ef2ff" stroke-width="7" opacity=".6"/>
+   <path d="M372 200 600 190" stroke="#4dffb5" stroke-width="7" opacity=".5"/>
+   <path d="M368 212 440 228" stroke="#ff4fa3" stroke-width="7" opacity=".6"/>
+   <path d="M300 40 400 300 200 300Z" fill="url(#gDeep)" opacity=".92"/>
+   <path d="M300 40 400 300 300 250Z" fill="#5ef2ff" opacity=".35"/>
+   <path d="M300 40 200 300 300 250Z" fill="#ff4fa3" opacity=".22"/>
+   <path d="M200 300 300 250 400 300Z" fill="#c9fbff" opacity=".35"/>
+   <path d="M300 40 400 300 200 300Z" fill="none" stroke="#e6fdff" stroke-width="2" stroke-opacity=".8"/>
+   <path class="shine" d="M300 40 400 300 200 300Z" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="60 340" stroke-linecap="round"/>
+   <path d="M284 86 262 146" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".75"/>
+   <g transform="translate(436 214) rotate(-8)">
+    <rect width="150" height="66" rx="14" fill="#0d1530" fill-opacity=".85" stroke="#fff" stroke-opacity=".5"/>
+    <circle cx="20" cy="33" r="6" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>
+    <text x="38" y="28" font-family="Inter,sans-serif" font-size="14" fill="#9aa6c8" text-decoration="line-through">649,00 €</text>
+    <text x="38" y="53" font-family="Unbounded,Inter,sans-serif" font-weight="700" font-size="21" fill="#fff">6,49 €</text>
+   </g>
+  </svg>
+ </div>
+ <h1>Les vraies <em>erreurs de prix</em>, vérifiées avant d'être publiées</h1>
+ <p class="lead">Notre veille repère les prix effondrés d'au moins 70 % et vérifie chacun sur la page du marchand. Un clic, et vous êtes sur l'offre.</p>
+ <div class="acts"><a class="cta" href="#fil">Voir les erreurs du moment</a><a class="ghost" href="#alertes">Alertes Telegram</a></div>
+ <div class="glass stats" id="stats" aria-live="polite"></div>
+</div></header>
+
+<main>
+<section id="fil"><div class="wrap">
+ <h2>Erreurs du moment</h2>
+ <p class="sub">Chaque carte mène directement à la page produit du marchand.</p>
+ <div class="glass filters">
+  <div class="q"><label for="q">Rechercher</label><input id="q" type="search" placeholder="Produit ou marchand" autocomplete="off"></div>
+  <div><label for="cat">Catégorie</label><select id="cat"></select></div>
+  <div><label for="min">Baisse minimale</label><select id="min"><option value="0">Toutes</option><option value="70">−70 % et plus</option><option value="80">−80 % et plus</option><option value="90">−90 % et plus</option></select></div>
+  <div><label for="sort">Trier par</label><select id="sort"><option value="new">Plus récentes</option><option value="drop">Plus grosse baisse</option><option value="price">Prix le plus bas</option></select></div>
+  <div class="toggle" role="group" aria-label="Statut"><button data-s="live" aria-pressed="true">Actives</button><button data-s="all" aria-pressed="false">Toutes</button></div>
+ </div>
+ <div class="state"><span id="src">Chargement du fil…</span><span id="count"></span></div>
+ <div class="grid" id="grid"></div>
+</div></section>
+
+<section id="verif"><div class="wrap">
+ <h2>Comment on vérifie</h2>
+ <p class="sub">Une simple promo ne passe pas. Trois contrôles avant chaque publication.</p>
+ <div class="steps">
+  <div class="glass step"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#gem"/></svg><h3>Prix habituel prouvé</h3><p>La veille relève le prix de chaque produit plusieurs fois avant toute alerte. Le prix barré du marchand est ignoré, il est souvent gonflé.</p></div>
+  <div class="glass step"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#gem"/></svg><h3>Baisse d'au moins 70 %</h3><p>En dessous, c'est une promo. Au-dessus, c'est très probablement une erreur de prix.</p></div>
+  <div class="glass step"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#gem"/></svg><h3>Contrôle chez le marchand</h3><p>Juste avant la publication, on relit la page produit : même prix, produit en stock. On la relit ensuite régulièrement, et l'annonce passe en « Expirée » dès que le prix disparaît.</p></div>
+ </div>
+</div></section>
+
+<section id="alertes"><div class="wrap">
+ <h2>Alertes Telegram</h2>
+ <p class="sub">Une erreur de prix dure souvent moins d'une heure. Les alertes arrivent sur votre téléphone, avec la photo et le lien direct.</p>
+ <div class="plans">
+  <div class="glass plan">
+   <h3 class="disp" style="margin:0">Gratuit</h3>
+   <div class="amt">0 €</div>
+   <ul>
+    <li><svg aria-hidden="true"><use href="#check"/></svg>Les 3 premières alertes de chaque jour</li>
+    <li><svg aria-hidden="true"><use href="#check"/></svg>Un aperçu des suivantes : catégorie et baisse</li>
+    <li><svg aria-hidden="true"><use href="#check"/></svg>Toutes les annonces sur le site 24 h après</li>
+   </ul>
+   <a class="ghost tgfree" href="#alertes">Rejoindre la chaîne gratuite</a>
+  </div>
+  <div class="glass plan best">
+   <h3 class="disp" style="margin:0">Premium</h3>
+   <div class="amt">250 Stars <small>par mois, environ 5 €</small></div>
+   <ul>
+    <li><svg aria-hidden="true"><use href="#check"/></svg>Toutes les erreurs de prix, sans limite</li>
+    <li><svg aria-hidden="true"><use href="#check"/></svg>Dès qu'elles sont vérifiées</li>
+    <li><svg aria-hidden="true"><use href="#check"/></svg>Message mis à jour quand l'offre expire</li>
+    <li><svg aria-hidden="true"><use href="#check"/></svg>Résiliable à tout moment depuis Telegram</li>
+   </ul>
+   <a class="cta tgpro" href="#alertes">S'abonner sur Telegram</a>
+  </div>
+ </div>
+</div></section>
+
+<section id="regles"><div class="wrap">
+ <h2>Avant de commander</h2>
+ <p class="sub">Une erreur de prix est une chance, pas une garantie.</p>
+ <div class="rules">
+  <div class="glass"><h3>Le vendeur peut annuler</h3><p>Un prix affiché engage le vendeur, mais un contrat peut être annulé si le prix est dérisoire (article 1169 du Code civil). Vous êtes alors remboursé.</p></div>
+  <div class="glass"><h3>Ce qui joue contre vous</h3><ul><li>Commander dix exemplaires d'un coup.</li><li>Commander après que l'erreur a été annoncée publiquement.</li></ul></div>
+  <div class="glass"><h3>Les bons réflexes</h3><ul><li>Vérifiez le prix au panier avant de payer.</li><li>Payez par carte, jamais par virement.</li><li>Gardez une capture de la page.</li></ul></div>
+ </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+ <span>PrixBug ne vend rien et ne garantit ni le prix ni la livraison. Certains liens sont affiliés : nous touchons une commission, sans surcoût pour vous.</span>
+ <span>Mentions légales et confidentialité : à compléter avant le lancement.</span>
+</div></footer>
+
+<script>
+{
+const CATS={"High-tech":"M30 34h40v26H30zM44 66h12","Maison":"M28 50 50 32l22 18M34 46v22h32V46","Électroménager":"M36 30h28v40H36zM36 44h28M44 37h2","Mode":"M38 32l-10 8 6 8 4-3v25h24V45l4 3 6-8-10-8c-2 5-6 7-12 7s-10-2-12-7z","Beauté":"M44 30h12v10H44zM40 40h20v30H40z","Sport":"M50 30a20 20 0 1 0 .1 0M30 50h40M50 30v40","Jeux vidéo":"M30 42h40v18H30zM38 47v8M34 51h8M58 49h.1M63 53h.1","Jouets":"M50 30l6 12 13 2-9 9 2 13-12-6-12 6 2-13-9-9 13-2z","Voyage":"M30 56l40-16-6 18-10-6-6 10-2-12z","Autre":"M32 42l14-12h22v22L54 66 32 44zM60 38h.1"};
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const https=u=>typeof u==="string"&&/^https:\/\//.test(u)?u:"";
+const eur=n=>Number(n).toLocaleString("fr-FR",{style:"currency",currency:"EUR"});
+const dropOf=d=>d.locked?(Number.isFinite(d.drop)?d.drop:null):(d.p0>0&&d.p1!=null?Math.round((1-d.p1/d.p0)*100):null);
+const ago=t=>{const m=(Date.now()-t)/6e4;if(m<60)return"il y a "+Math.max(1,Math.round(m))+" min";const h=m/60;if(h<48)return"il y a "+Math.round(h)+" h";return"il y a "+Math.round(h/24)+" j"};
+const icon=c=>`<svg class="gem" viewBox="0 0 100 100" aria-hidden="true"><use href="#gem"/><path d="${CATS[c]||CATS.Autre}" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/></svg>`;
+let deals=[],status="live",loaded=false;
+$("#cat").innerHTML='<option value="">Toutes</option>'+Object.keys(CATS).map(c=>`<option>${c}</option>`).join("");
+try{const s=JSON.parse(localStorage.getItem("pb2")||"{}");for(const k of["cat","min","sort"])if(s[k]!=null)$("#"+k).value=s[k];if(s.status)status=s.status}catch(e){}
+const setToggle=()=>document.querySelectorAll(".toggle button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===status));
+setToggle();
+
+function card(d){
+ const dr=dropOf(d),ex=!!d.exp;
+ const shard=dr!=null?`<span class="shard">−${esc(dr)} %</span>`:"";
+ if(d.locked)return `<article class="glass card"><div class="pic">${icon(d.c)}${shard}<div class="tags"><span class="pill lock">Réservée aux abonnés</span></div></div><div class="body"><div class="meta"><span>${esc(d.c||"")}</span><span>·</span><span>${ago(d.at)}</span></div><h3>Erreur de prix vérifiée</h3><p class="note">Envoyée aux abonnés Premium. Elle apparaîtra ici 24 h plus tard.</p><div class="go"><a class="cta" href="#alertes">La recevoir tout de suite</a></div></div></article>`;
+ const img=https(d.img),url=https(d.u),src=https(d.su);
+ const st=ex?'<span class="pill off">Expirée</span>':d.demo?'<span class="pill demo">Exemple de présentation</span>':'<span class="pill ok">Vérifiée '+ago(d.checked_at||d.at)+'</span>';
+ return `<article class="glass card${ex?" expired":""}">
+  <div class="pic">${img?`<img src="${esc(img)}" alt="" loading="lazy" data-c="${esc(d.c||"")}">`:icon(d.c)}${shard}<div class="tags">${st}</div></div>
+  <div class="body">
+   <div class="meta"><span>${esc(d.m||"")}</span><span>·</span><span>${esc(d.c||"")}</span><span>·</span><span>${ago(d.at)}</span></div>
+   <h3>${esc(d.t)}</h3>
+   <div class="price"><span class="now">${eur(d.p1)}</span>${d.p0>0?`<span class="was">${eur(d.p0)}</span>`:""}</div>
+   ${d.n?`<p class="note">${esc(d.n)}</p>`:""}
+   <div class="go">${url&&!ex?`<a class="cta" href="${esc(url)}" target="_blank" rel="noopener nofollow sponsored">Voir l'offre${d.m?" chez "+esc(d.m):""}</a>`:""}${src?`<a class="ghost" href="${esc(src)}" target="_blank" rel="noopener nofollow">Source</a>`:""}</div>
+  </div></article>`;
+}
+function render(){
+ const q=$("#q").value.trim().toLowerCase(),cat=$("#cat").value,min=+$("#min").value,sort=$("#sort").value;
+ try{localStorage.setItem("pb2",JSON.stringify({cat,min,sort,status}))}catch(e){}
+ const active=deals.filter(d=>!d.exp),today=deals.filter(d=>Date.now()-d.at<864e5);
+ const best=active.reduce((m,d)=>Math.max(m,dropOf(d)??0),0);
+ $("#stats").innerHTML=`<div><b>${active.length}</b><span>erreurs actives</span></div><div><b>${today.length}</b><span>repérées en 24 h</span></div><div><b>${best?"−"+best+" %":"—"}</b><span>plus forte baisse active</span></div><div><b>${deals.filter(d=>d.locked).length}</b><span>réservées aux abonnés</span></div>`;
+ let list=deals.filter(d=>(status==="all"||!d.exp)&&(!cat||d.c===cat)&&(min===0||(dropOf(d)??-1)>=min)&&(!q||(!d.locked&&((d.t||"")+" "+(d.m||"")).toLowerCase().includes(q))));
+ list.sort(sort==="drop"?(a,b)=>(dropOf(b)??-1)-(dropOf(a)??-1):sort==="price"?(a,b)=>(a.p1??1e9)-(b.p1??1e9):(a,b)=>b.at-a.at);
+ list.sort((a,b)=>(a.exp?1:0)-(b.exp?1:0));
+ $("#count").textContent=loaded?list.length+" annonce"+(list.length>1?"s":""):"";
+ const more=status==="live"&&deals.some(d=>d.exp);
+ $("#grid").innerHTML=list.length?list.map(card).join(""):`<div class="glass empty"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#gem"/></svg><h3 class="disp" style="margin:0 0 6px">${loaded?"Aucune erreur active pour le moment":"Chargement…"}</h3><p class="note">Les vraies erreurs de prix sont rares et disparaissent vite. Activez les alertes pour ne pas rater la prochaine.</p><p style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a class="cta" href="#alertes">Activer les alertes</a>${more?`<button class="ghost" id="showall">Voir les expirées</button>`:""}</p></div>`;
+ $("#grid").querySelectorAll("img[data-c]").forEach(im=>im.addEventListener("error",()=>{const t=document.createElement("template");t.innerHTML=icon(im.dataset.c);im.replaceWith(t.content)},{once:true}));
+}
+for(const id of["#q","#cat","#min","#sort"])$(id).addEventListener("input",render);
+document.querySelectorAll(".toggle button").forEach(b=>b.addEventListener("click",()=>{status=b.dataset.s;setToggle();render()}));
+$("#grid").addEventListener("click",e=>{if(e.target.id==="showall"){status="all";setToggle();render()}});
+render();
+fetch("deals.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
+ loaded=true;deals=(Array.isArray(j.deals)?j.deals:[]).filter(d=>d&&(d.locked||(d.t&&d.p1!=null))&&Number.isFinite(d.at));
+ const sub=https(j.subscribe_url),fr=https(j.free_url);
+ if(sub)document.querySelectorAll(".tgpro").forEach(a=>{a.href=sub;a.target="_blank";a.rel="noopener"});
+ if(fr)document.querySelectorAll(".tgfree").forEach(a=>{a.href=fr;a.target="_blank";a.rel="noopener"});
+ $("#src").textContent=j.updated?"Veille mise à jour "+ago(j.updated):"Veille pas encore lancée";render();
+}).catch(()=>{loaded=true;$("#src").textContent="Fil indisponible pour le moment.";render()});
+setInterval(render,6e4);
+}
+</script>
+</body>
+</html>

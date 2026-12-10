@@ -1,0 +1,130 @@
+{
+ "site_url": "https://prixbug.fr",
+ "free_url": "https://t.me/prixbug",
+ "subscribe_url": "",
+ "bot_username": "PrixBugFrBot",
+ "free_per_day": 3,
+ "teaser": true,
+ "free_dm_per_day": 3,
+ "referral_days": 30,
+ "referral_join_goal": 3,
+ "referral_join_days": 7,
+ "reveal_after_h": 24,
+ "require_verified": true,
+ "recheck_h": 48,
+ "keep": 300,
+ "show_members_from": 50,
+ "social": {
+  "enabled": true,
+  "bluesky": true,
+  "x": true,
+  "only_free": true,
+  "max_per_run": 3,
+  "note": "Publie les erreurs gratuites sur Bluesky et X dès que les secrets BSKY_* ou X_* existent. Sans secrets : rien n'est envoyé."
+ },
+ "affiliation": {
+  "amazon_tag": "",
+  "awin": {
+   "publisher_id": "",
+   "merchants": {}
+  }
+ },
+ "sources": [
+  {
+   "type": "rss",
+   "name": "Dealabs",
+   "url": "https://www.dealabs.com/rss/groupe/erreur-de-prix",
+   "max_age_h": 6,
+   "enabled": false,
+   "note": "Désactivé : ces annonces n'ont pas de lien direct vers le marchand, donc le prix ne peut pas être vérifié."
+  },
+  {
+   "type": "feed",
+   "name": "Awin - Fnac",
+   "enabled": false,
+   "url": "https://productdata.awin.com/datafeed/download/apikey/VOTRE_CLE/...",
+   "every_min": 60,
+   "min_drop": 0.7,
+   "min_history": 3,
+   "category": "Autre",
+   "note": "Awin > Toolbox > Create-a-Feed : choisir l'annonceur, format CSV, compression gzip, puis coller l'URL. Colonnes reconnues automatiquement."
+  },
+  {
+   "type": "feed",
+   "name": "Awin - Darty",
+   "enabled": false,
+   "url": "https://productdata.awin.com/...",
+   "every_min": 60,
+   "min_drop": 0.7,
+   "min_history": 3,
+   "category": "Autre",
+   "note": "Même procédure que Fnac. Une source par annonceur, ou un seul flux qui regroupe plusieurs annonceurs."
+  },
+  {
+   "type": "feed",
+   "name": "Awin - Cdiscount",
+   "enabled": false,
+   "url": "https://productdata.awin.com/...",
+   "every_min": 60,
+   "min_drop": 0.7,
+   "min_history": 3,
+   "category": "Autre",
+   "note": "Même procédure. Flux très gros : garder every_min à 60 ou plus."
+  },
+  {
+   "type": "feed",
+   "name": "Rakuten - Decathlon",
+   "enabled": false,
+   "url": "https://...",
+   "every_min": 60,
+   "min_drop": 0.7,
+   "min_history": 3,
+   "category": "Autre",
+   "note": "Dans l'espace éditeur du réseau, rubrique flux ou catalogues produits : copier l'URL du flux du programme accepté (CSV, TSV ou XML, gzip accepté). Colonnes reconnues automatiquement."
+  },
+  {
+   "type": "feed",
+   "name": "Effiliation",
+   "enabled": false,
+   "url": "https://...",
+   "every_min": 60,
+   "min_drop": 0.7,
+   "min_history": 3,
+   "category": "Autre",
+   "note": "Dans l'espace éditeur du réseau, rubrique flux ou catalogues produits : copier l'URL du flux du programme accepté (CSV, TSV ou XML, gzip accepté). Colonnes reconnues automatiquement."
+  },
+  {
+   "type": "feed",
+   "name": "Kwanko",
+   "enabled": false,
+   "url": "https://...",
+   "every_min": 60,
+   "min_drop": 0.7,
+   "min_history": 3,
+   "category": "Autre",
+   "note": "Dans l'espace éditeur du réseau, rubrique flux ou catalogues produits : copier l'URL du flux du programme accepté (CSV, TSV ou XML, gzip accepté). Colonnes reconnues automatiquement."
+  },
+  {
+   "type": "feed",
+   "name": "CJ",
+   "enabled": false,
+   "url": "https://...",
+   "every_min": 60,
+   "min_drop": 0.7,
+   "min_history": 3,
+   "category": "Autre",
+   "note": "Dans l'espace éditeur du réseau, rubrique flux ou catalogues produits : copier l'URL du flux du programme accepté (CSV, TSV ou XML, gzip accepté). Colonnes reconnues automatiquement."
+  },
+  {
+   "type": "feed",
+   "name": "TradeDoubler",
+   "enabled": false,
+   "url": "https://...",
+   "every_min": 60,
+   "min_drop": 0.7,
+   "min_history": 3,
+   "category": "Autre",
+   "note": "Dans l'espace éditeur du réseau, rubrique flux ou catalogues produits : copier l'URL du flux du programme accepté (CSV, TSV ou XML, gzip accepté). Colonnes reconnues automatiquement."
+  }
+ ]
+}

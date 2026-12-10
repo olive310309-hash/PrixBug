@@ -1,0 +1,17 @@
+name: Tester Telegram
+on:
+  workflow_dispatch: {}   # Actions > « Tester Telegram » > Run workflow
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Vérifier le bot et les chaînes
+        run: python veille.py --test-telegram
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          PREMIUM_CHAT_ID: ${{ secrets.PREMIUM_CHAT_ID }}
+          FREE_CHAT_ID: ${{ secrets.FREE_CHAT_ID }}
