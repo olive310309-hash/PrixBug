@@ -543,5 +543,27 @@ class DirectEtEconomies(unittest.TestCase):
         self.assertIn("−90 %", k["reddit_titre"]); self.assertEqual(k["dealabs_lien"], "https://fnac.com/tele")
         self.assertIn("https://prixbug.fr/erreur/tele-fa1.html", k["reddit_texte"])
 
+    def test_jeton_avec_espaces(self):
+        import io, json as js
+        class R(io.BytesIO):
+            def __enter__(s): return s
+            def __exit__(s, *a): pass
+        seen = {}
+        def fake(req, timeout=0):
+            seen["url"], seen["body"] = req.full_url, req.data
+            return R(js.dumps({"ok": True, "result": {"id": 1}}).encode())
+        orig, old = veille.urllib.request.urlopen, os.environ.get("TELEGRAM_TOKEN")
+        veille.urllib.request.urlopen, os.environ["TELEGRAM_TOKEN"] = fake, " 123:ABC \n"
+        try:
+            self.assertEqual(veille.tg("getChat", {"chat_id": " @prixbug "}), {"id": 1})
+        finally:
+            veille.urllib.request.urlopen = orig
+            if old is None:
+                os.environ.pop("TELEGRAM_TOKEN", None)
+            else:
+                os.environ["TELEGRAM_TOKEN"] = old
+        self.assertEqual(seen["url"], "https://api.telegram.org/bot123:ABC/getChat")
+        self.assertEqual(seen["body"], b"chat_id=%40prixbug")
+
 if __name__ == "__main__":
     unittest.main()

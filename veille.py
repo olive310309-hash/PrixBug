@@ -469,7 +469,8 @@ def message(d, site_url):
 
 def tg(method, params, tries=3):
     """Appel à l'API Telegram, en respectant la limite de débit (erreur 429 + retry_after)."""
-    token = os.environ.get("TELEGRAM_TOKEN")
+    token = re.sub(r"\s", "", os.environ.get("TELEGRAM_TOKEN") or "")  # espace ou retour à la ligne collé avec le jeton
+    params = {k: v.strip() if k == "chat_id" and isinstance(v, str) else v for k, v in params.items()}
     body = urllib.parse.urlencode(params).encode()
     for i in range(tries):
         req = urllib.request.Request(f"https://api.telegram.org/bot{token}/{method}", data=body)
