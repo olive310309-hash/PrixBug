@@ -1,1 +1,14 @@
-{"updated": 0, "subscribe_url": "", "deals": []}
+{
+ "updated": 1796940656094,
+ "free_url": "https://t.me/prixbug",
+ "subscribe_url": "",
+ "bot_username": "PrixBugFrBot",
+ "products": 0,
+ "members": 0,
+ "savings": {
+  "eur": 0,
+  "orders": 0
+ },
+ "life": null,
+ "deals": []
+}
