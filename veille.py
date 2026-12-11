@@ -1200,7 +1200,7 @@ def page_shell(base, path, title, desc, body, root="", ld=None, og_type="website
 <main>
 <a class="home" href="{root}./"><img src="{root}favicon.svg" alt="" width="36" height="36"><span>Prix<span class="l">Bug</span></span></a>
 {body}
-<footer>PrixBug ne vend rien et ne garantit ni le prix ni la livraison. Certains liens sont affiliés. · <a href="{root}mentions-legales.html">Mentions légales</a> · <a href="{root}confidentialite.html">Confidentialité</a></footer>
+<footer>© PrixBug, tous droits réservés. PrixBug ne vend rien et ne garantit ni le prix ni la livraison. Certains liens sont affiliés. · <a href="{root}mentions-legales.html">Mentions légales</a> · <a href="{root}confidentialite.html">Confidentialité</a></footer>
 </main>
 </body>
 </html>
