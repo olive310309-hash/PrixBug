@@ -98,6 +98,14 @@ h2{font-size:clamp(28px,3.6vw,40px);line-height:1.05;margin:0 0 8px}
 .filters label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:0 0 4px 6px}
 input,select{width:100%;min-height:44px;font:inherit;font-size:16px;color:var(--ink);background:rgba(0,0,0,.45);border:1px solid var(--edge);border-radius:14px;padding:9px 14px}
 select option{background:#120e1c}
+.qr{display:flex;gap:8px}
+.qr input{flex:1;min-width:0}
+.qb{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;min-width:44px;padding:0 16px;border:0;border-radius:14px;background:var(--vio);color:#fff;font:600 15px Inter,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.qb svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.qb:hover{filter:brightness(1.12)}.qb:active{transform:scale(.97)}
+.qb:focus-visible{outline:2px solid var(--lav);outline-offset:2px}
+.qb span{display:none}.qb{padding:0 13px}
+@media(min-width:421px) and (max-width:900px){.qb span{display:inline}.qb{padding:0 16px}}
 .toggle{display:flex;gap:4px;background:rgba(0,0,0,.45);border:1px solid var(--edge);border-radius:999px;padding:3px}
 .toggle button{flex:1;min-height:38px;border:0;border-radius:999px;background:transparent;color:var(--mut);font:600 13px Inter,sans-serif;padding:0 14px;cursor:pointer;white-space:nowrap}
 .toggle button[aria-pressed=true]{background:var(--vio);color:#fff}
@@ -253,7 +261,7 @@ footer .wrap{display:flex;gap:10px 30px;flex-wrap:wrap;justify-content:space-bet
  <h2>Erreurs <span class="l">du moment</span><span class="live"><i></i>En direct</span></h2>
  <p class="sub">Chaque carte mène directement à la page produit du marchand.</p>
  <div class="glass filters">
-  <div class="q"><label for="q">Rechercher</label><input id="q" type="search" placeholder="Produit ou marchand" autocomplete="off"></div>
+  <form class="q" id="qf" role="search" action="#fil"><label for="q">Rechercher</label><div class="qr"><input id="q" type="search" enterkeyhint="search" placeholder="Produit ou marchand" autocomplete="off"><button type="submit" class="qb" aria-label="Lancer la recherche"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>Rechercher</span></button></div></form>
   <div><label for="cat">Catégorie</label><select id="cat"></select></div>
   <div><label for="min">Baisse minimale</label><select id="min"><option value="0">Toutes</option><option value="70">−70 % et plus</option><option value="80">−80 % et plus</option><option value="90">−90 % et plus</option></select></div>
   <div><label for="sort">Trier par</label><select id="sort"><option value="new">Plus récentes</option><option value="drop">Plus grosse baisse</option><option value="price">Prix le plus bas</option></select></div>

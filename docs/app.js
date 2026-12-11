@@ -65,6 +65,7 @@ function render(){
  $("#grid").querySelectorAll("img[data-c]").forEach(im=>im.addEventListener("error",()=>{const t=document.createElement("template");t.innerHTML=icon(im.dataset.c);im.replaceWith(t.content)},{once:true}));
 }
 for(const id of["#q","#cat","#min","#sort"])$(id).addEventListener("input",render);
+$("#qf").addEventListener("submit",e=>{e.preventDefault();render();$("#q").blur();const g=$("#grid"),r=g.getBoundingClientRect();if(r.top<0||r.top>innerHeight*.6)g.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"})});
 document.querySelectorAll("#fil .toggle button").forEach(b=>b.addEventListener("click",()=>{status=b.dataset.s;setToggle();render()}));
 $("#grid").addEventListener("click",e=>{if(e.target.id==="showall"){status="all";setToggle();render()}const b=e.target.closest("[data-share]");if(b)openShare(b.dataset.share,b)});
 let bot="";
