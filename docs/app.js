@@ -86,7 +86,7 @@ function build(){
  if(bot){a.href="https://t.me/"+bot+"?start="+p;a.target="_blank";a.rel="noopener";a.removeAttribute("aria-disabled")}
  else{a.href="#mesure";a.setAttribute("aria-disabled","true");$("#bnote").textContent="Le bouton s'activera dès la mise en ligne du bot Telegram. Gratuit : 3 alertes sur mesure par jour. Premium : illimité."}
 }
-$("#builder").addEventListener("input",build);$("#builder").addEventListener("submit",e=>e.preventDefault());
+$("#builder").addEventListener("input",build);$("#builder").addEventListener("submit",e=>{e.preventDefault();build();document.activeElement&&document.activeElement.blur();setTimeout(()=>$("#bgo").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"center"}),250)});
 $("#bgo").addEventListener("click",e=>{if(!bot)e.preventDefault()});
 setTimeout(build,0);
 render();

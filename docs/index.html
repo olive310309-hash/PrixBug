@@ -316,7 +316,7 @@ footer .wrap{display:flex;gap:10px 30px;flex-wrap:wrap;justify-content:space-bet
  <form class="glass builder" id="builder" novalidate>
   <fieldset><legend>Catégories <span class="note">(aucune cochée = toutes)</span></legend><div class="chips" id="bcats"></div></fieldset>
   <div class="brow">
-   <div><label for="bbrands">Marques <span class="note">(séparées par des virgules, facultatif)</span></label><input id="bbrands" maxlength="80" placeholder="Apple, Dyson, Sony" autocomplete="off"></div>
+   <div><label for="bbrands">Marques <span class="note">(séparées par des virgules, facultatif)</span></label><div class="qr"><input id="bbrands" maxlength="80" placeholder="Apple, Dyson, Sony" autocomplete="off" enterkeyhint="done"><button type="submit" class="qb" aria-label="Valider les marques"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button></div></div>
    <div><label for="bmin">Baisse minimale</label><select id="bmin"><option value="70">−70 %</option><option value="80">−80 %</option><option value="90">−90 %</option></select></div>
   </div>
   <p class="sum" id="bsum" aria-live="polite"></p>
