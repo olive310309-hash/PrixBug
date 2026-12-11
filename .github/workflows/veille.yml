@@ -30,6 +30,7 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           PREMIUM_CHAT_ID: ${{ secrets.PREMIUM_CHAT_ID }}
           FREE_CHAT_ID: ${{ secrets.FREE_CHAT_ID }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           BSKY_HANDLE: ${{ secrets.BSKY_HANDLE }}
           BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
           X_API_KEY: ${{ secrets.X_API_KEY }}

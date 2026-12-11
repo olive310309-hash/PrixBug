@@ -566,5 +566,108 @@ class DirectEtEconomies(unittest.TestCase):
         self.assertEqual(seen["url"], "https://api.telegram.org/bot123:ABC/getChat")
         self.assertEqual(seen["body"], b"chat_id=%40prixbug")
 
+
+class PremiumStripe(unittest.TestCase):
+    """Abonnement Stripe : lien personnel, accès après paiement, retrait à l'arrêt."""
+    CFG = {"bot_username": "PrixBugFrBot", "free_url": "https://t.me/prixbug",
+           "premium": {"payment_link": "https://buy.stripe.com/test_abc", "portal_url": "https://billing.stripe.com/p/login/x"}}
+
+    def setUp(self):
+        self.sent, self.calls, self.status = [], [], {}
+        veille.send = lambda chat, text, img=None, buttons=None: self.sent.append((str(chat), text)) or 1
+        def fake_tg(method, params, tries=3):
+            self.calls.append((method, params))
+            if method == "getChatMember":
+                return {"status": self.status.get(str(params["user_id"]), "left")}
+            if method == "createChatInviteLink":
+                return {"invite_link": "https://t.me/+perso"}
+            return True
+        veille.tg = fake_tg
+        os.environ["TELEGRAM_TOKEN"], os.environ["PREMIUM_CHAT_ID"] = "x", "P"
+        veille._stripe_cache.clear()
+
+    def tearDown(self):
+        os.environ.pop("TELEGRAM_TOKEN", None)
+        veille._stripe_cache.clear()
+
+    def methods(self):
+        return [m for m, _ in self.calls]
+
+    def test_lecture_stripe(self):
+        sessions = [{"id": "cs1", "mode": "subscription", "client_reference_id": "tg42", "subscription": "sub1"},
+                    {"id": "cs2", "mode": "subscription", "client_reference_id": "tg7", "subscription": "sub2"},
+                    {"id": "cs3", "mode": "payment", "client_reference_id": "tg9"},
+                    {"id": "cs4", "mode": "subscription", "client_reference_id": "tg<script>", "subscription": "sub1"}]
+        subs = [{"id": "sub1", "status": "active"}, {"id": "sub2", "status": "canceled", "ended_at": 1000}]
+        p = veille.premium_from_stripe(sessions, subs)
+        self.assertEqual(set(p), {"42", "7"})
+        self.assertTrue(p["42"]["active"])
+        self.assertEqual((p["7"]["active"], p["7"]["ended"]), (False, 1000000))
+
+    def test_lien_de_paiement_personnel(self):
+        veille._stripe_cache["v"] = {}
+        st = {}
+        veille.handle_updates(self.CFG, st, NOW, updates=[
+            {"update_id": 1, "message": {"chat": {"type": "private"}, "from": {"id": 42}, "text": "/start premium"}}])
+        self.assertIn("https://buy.stripe.com/test_abc?client_reference_id=tg42", self.sent[-1][1])
+        self.assertEqual(veille.subscribe_url(self.CFG), "https://t.me/PrixBugFrBot?start=premium")
+        self.assertEqual(veille.subscribe_url({"bot_username": "b"}), "")
+        veille.handle_updates({}, st, NOW, updates=[
+            {"update_id": 2, "message": {"chat": {"type": "private"}, "from": {"id": 42}, "text": "/premium"}}])
+        self.assertIn("bientôt", self.sent[-1][1])
+
+    def test_acces_apres_paiement_une_seule_fois(self):
+        people = {"42": {"active": True, "ended": 0, "sessions": ["cs1"]}}
+        st = {}
+        veille.stripe_sync(self.CFG, st, NOW, people)
+        self.assertIn("createChatInviteLink", self.methods())
+        link = next(p for m, p in self.calls if m == "createChatInviteLink")
+        self.assertEqual((link["member_limit"], link["chat_id"]), (1, "P"))
+        self.assertIn("https://t.me/+perso", self.sent[-1][1])
+        self.assertEqual(st["stripe"]["done"], ["cs1"])
+        self.calls.clear(); self.sent.clear()
+        veille.stripe_sync(self.CFG, st, NOW, people)  # passage suivant : rien de nouveau
+        self.assertNotIn("createChatInviteLink", self.methods())
+        self.assertEqual(self.sent, [])
+        self.assertEqual(list(st), ["stripe"])
+
+    def test_retrait_quand_abonnement_fini(self):
+        self.status = {"7": "member", "8": "administrator", "9": "left"}
+        people = {u: {"active": False, "ended": NOW - veille.DAY, "sessions": ["cs" + u]} for u in ("7", "8", "9")}
+        people["10"] = {"active": False, "ended": NOW - 60 * veille.DAY, "sessions": ["cs10"]}  # trop ancien : plus vérifié
+        st = {"stripe": {"done": ["cs7", "cs8", "cs9", "cs10"]}}
+        veille.stripe_sync(self.CFG, st, NOW, people)
+        bans = [p["user_id"] for m, p in self.calls if m == "banChatMember"]
+        self.assertEqual(bans, ["7"])  # jamais un administrateur, ni quelqu'un déjà parti
+        self.assertNotIn("10", [str(p.get("user_id")) for m, p in self.calls if m == "getChatMember"])
+        self.assertEqual([c for c, _ in self.sent], ["7"])
+        self.assertNotIn("createChatInviteLink", self.methods())
+
+    def test_pages_stripe(self):
+        import io, json as js
+        class R(io.BytesIO):
+            def __enter__(s): return s
+            def __exit__(s, *a): pass
+        seen = []
+        def fake(req, timeout=0):
+            seen.append((req.full_url, req.get_header("Authorization")))
+            more = "starting_after" not in req.full_url
+            return R(js.dumps({"data": [{"id": "a" if more else "b"}], "has_more": more}).encode())
+        orig = veille.urllib.request.urlopen
+        veille.urllib.request.urlopen, os.environ["STRIPE_SECRET_KEY"] = fake, " rk_test_1 \n"
+        try:
+            self.assertEqual([x["id"] for x in veille.stripe_list("subscriptions", {"status": "all"})], ["a", "b"])
+        finally:
+            veille.urllib.request.urlopen = orig
+            os.environ.pop("STRIPE_SECRET_KEY", None)
+        self.assertEqual(seen[1], ("https://api.stripe.com/v1/subscriptions?status=all&limit=100&starting_after=a", "Bearer rk_test_1"))
+
+    def test_paiement_sans_cle_stripe(self):
+        os.environ.pop("STRIPE_SECRET_KEY", None)
+        st = {}
+        veille.stripe_sync(self.CFG, st, NOW)
+        self.assertEqual((st, self.calls), ({}, []))
+
+
 if __name__ == "__main__":
     unittest.main()

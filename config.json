@@ -2,6 +2,12 @@
  "site_url": "https://olive310309-hash.github.io/PrixBug",
  "free_url": "https://t.me/prixbug",
  "subscribe_url": "",
+ "premium": {
+  "payment_link": "",
+  "portal_url": "",
+  "price": "4,99 €",
+  "note": "payment_link : lien de paiement Stripe (https://buy.stripe.com/...). portal_url : lien de connexion du portail client Stripe (https://billing.stripe.com/p/login/...). Voir le LISEZMOI, partie Premium."
+ },
  "bot_username": "PrixBugFrBot",
  "free_per_day": 3,
  "teaser": true,

@@ -10,7 +10,7 @@ A chaque passage :
   5. écrit docs/deals.json, lu par le site (alertes premium masquées pendant 24 h).
 
 Aucune dépendance externe : Python 3.9+ standard.
-Secrets lus dans l'environnement : TELEGRAM_TOKEN, PREMIUM_CHAT_ID, FREE_CHAT_ID.
+Secrets lus dans l'environnement : TELEGRAM_TOKEN, PREMIUM_CHAT_ID, FREE_CHAT_ID, STRIPE_SECRET_KEY.
 Sans TELEGRAM_TOKEN, le script tourne « à blanc » et affiche les messages au lieu de les envoyer.
 """
 import csv
@@ -585,10 +585,28 @@ def diagnostic_telegram(cfg):
             out.append(f"❌ Chaîne {label} « {chat.get('title')} » : le message de test a été refusé.")
             continue
         out.append(f"✅ Chaîne {label} « {chat.get('title')} » : message de test publié.")
+        if label == "Premium" and premium_cfg(cfg)[0] and member.get("status") == "administrator" and not member.get("can_invite_users"):
+            ok = False
+            out.append("❌ Chaîne Premium : donne au bot le droit « Inviter des abonnés » (ou « Ajouter des abonnés »), "
+                       "sinon il ne peut pas envoyer leur accès aux abonnés Stripe.")
+        elif label == "Premium" and premium_cfg(cfg)[0] and member.get("can_restrict_members") is False:
+            out.append("⚠️  Chaîne Premium : si Telegram le propose, donne aussi au bot le droit de bannir ou retirer des abonnés, "
+                       "pour qu'il retire ceux qui arrêtent de payer.")
         if label == "gratuite" and chat.get("username") and not cfg.get("free_url"):
             out.append(f"⚠️  Mets \"free_url\": \"https://t.me/{chat['username']}\" dans config.json : le bouton du site y mènera.")
         if label == "gratuite" and not chat.get("username"):
             out.append("⚠️  La chaîne gratuite est privée : passe-la en publique pour qu'elle soit trouvable et partageable.")
+    if premium_cfg(cfg)[0]:
+        if not os.environ.get("STRIPE_SECRET_KEY"):
+            ok = False
+            out.append("❌ Stripe : secret STRIPE_SECRET_KEY absent (clé limitée en lecture, voir le LISEZMOI).")
+        elif stripe_get("checkout/sessions", {"limit": 1}) is None or stripe_get("subscriptions", {"limit": 1, "status": "all"}) is None:
+            ok = False
+            out.append("❌ Stripe : clé refusée. Il faut une clé limitée avec « Checkout Sessions » et « Subscriptions » en lecture.")
+        else:
+            out.append("✅ Stripe : abonnements lisibles. Les nouveaux abonnés recevront leur accès dans les 15 minutes.")
+    else:
+        out.append("ℹ️  Premium : pas encore de lien de paiement Stripe dans config.json (premium > payment_link).")
     if ok:
         out.append("🎉 Tout est prêt : chaque nouvelle erreur de prix partira automatiquement dans les chaînes.")
     return ok, out
@@ -763,7 +781,11 @@ def handle_updates(cfg, state, now, updates=None):
         cmd, _, arg = text.partition(" ")
         cmd = cmd.split("@")[0].lower()
         reply = None
-        if cmd == "/start":
+        if cmd == "/premium" or (cmd == "/start" and arg.strip() == "premium"):
+            reply = premium_reply(cfg, uid, now)
+        elif cmd in ("/resilier", "/abonnement"):
+            reply = portal_reply(cfg)
+        elif cmd == "/start":
             prefs = parse_prefs(arg.strip())
             ref = re.fullmatch(r"r([0-9a-z]{1,13})", arg.strip())
             if prefs:
@@ -794,7 +816,8 @@ def handle_updates(cfg, state, now, updates=None):
                      f"(tu en es à {u.get('joins', 0) % goal}/{goal}).\n"
                      f"• Chaque ami qui s'abonne à Premium = {cfg.get('referral_days', 30)} jours d'alertes sur mesure illimitées.")
         else:
-            reply = "Commandes : /prefs (mes réglages), /parrainage (mon lien), /stop (pause), /reprendre."
+            reply = ("Commandes : /prefs (mes réglages), /parrainage (mon lien), /stop (pause), /reprendre, "
+                     "/premium (s'abonner), /resilier (arrêter l'abonnement).")
         if reply:
             send(uid, reply)
 
@@ -858,6 +881,168 @@ def dm_alerts(cfg, state, d, now, cache):
     return sent
 
 
+# ---------- Premium payé par Stripe ----------
+#
+# Pas de serveur : à chaque passage (toutes les 15 minutes), la veille lit dans Stripe
+# qui a payé, avec une clé en lecture seule (secret STRIPE_SECRET_KEY).
+#   1. /premium au bot -> lien de paiement Stripe personnel (?client_reference_id=tg<id Telegram>).
+#   2. Paiement reçu   -> le bot envoie un lien d'invitation à usage unique vers la chaîne Premium.
+#   3. Abonnement fini -> le bot retire la personne de la chaîne et la prévient.
+# Rien de Stripe n'est écrit dans state.json (public) : seulement les numéros de paiement déjà traités.
+
+ACTIVE_SUB = ("active", "trialing", "past_due")  # past_due : Stripe retente le prélèvement
+_stripe_cache = {}
+
+
+def stripe_get(path, params=None):
+    key = re.sub(r"\s", "", os.environ.get("STRIPE_SECRET_KEY") or "")
+    if not key:
+        return None
+    url = "https://api.stripe.com/v1/" + path + ("?" + urllib.parse.urlencode(params) if params else "")
+    req = urllib.request.Request(url, headers={"Authorization": "Bearer " + key})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        try:
+            msg = (json.load(e).get("error") or {}).get("message", "")
+        except Exception:
+            msg = ""
+        print("Stripe:", path, e.code, msg, file=sys.stderr)
+    except Exception as e:
+        print("Stripe:", path, e, file=sys.stderr)
+    return None
+
+
+def stripe_list(path, params, max_pages=50):
+    out, after = [], None
+    for _ in range(max_pages):
+        p = dict(params, limit=100, **({"starting_after": after} if after else {}))
+        r = stripe_get(path, p)
+        if r is None:
+            return None
+        out += r.get("data") or []
+        if not r.get("has_more") or not r.get("data"):
+            break
+        after = r["data"][-1]["id"]
+    return out
+
+
+def stripe_people():
+    """{id Telegram: {"active": bool, "ended": ms, "sessions": [ids]}} d'après Stripe (lu une fois par passage)."""
+    if "v" not in _stripe_cache:
+        v = None
+        if os.environ.get("STRIPE_SECRET_KEY"):
+            sessions = stripe_list("checkout/sessions", {"status": "complete"})
+            subs = stripe_list("subscriptions", {"status": "all"}) if sessions is not None else None
+            if subs is not None:
+                v = premium_from_stripe(sessions, subs)
+        _stripe_cache["v"] = v
+    return _stripe_cache["v"]
+
+
+def premium_from_stripe(sessions, subs):
+    by_id = {s.get("id"): s for s in subs}
+    people = {}
+    for cs in sessions:
+        m = re.fullmatch(r"tg(\d{1,20})", cs.get("client_reference_id") or "")
+        if not m or cs.get("mode") != "subscription":
+            continue
+        p = people.setdefault(m.group(1), {"active": False, "ended": 0, "sessions": []})
+        sub = by_id.get(cs.get("subscription"))
+        if sub and sub.get("status") in ACTIVE_SUB:
+            p["active"] = True
+        elif sub:
+            p["ended"] = max(p["ended"], (sub.get("ended_at") or sub.get("canceled_at") or 0) * 1000)
+        p["sessions"].append(cs.get("id"))
+    return people
+
+
+def premium_cfg(cfg):
+    p = cfg.get("premium") or {}
+    ok = lambda u: u if str(u or "").startswith("https://") else ""
+    return ok(p.get("payment_link")), ok(p.get("portal_url")), p.get("price") or "4,99 €"
+
+
+def subscribe_url(cfg):
+    """Lien « S'abonner » du site et des teasers : le bot, qui donne ensuite le lien de paiement personnel."""
+    if premium_cfg(cfg)[0] and cfg.get("bot_username"):
+        return f"https://t.me/{cfg['bot_username']}?start=premium"
+    return cfg.get("subscribe_url", "")
+
+
+def chat_status(chat_id, uid):
+    r = tg("getChatMember", {"chat_id": chat_id, "user_id": uid}, tries=1) or {}
+    return r.get("status", "")
+
+
+def premium_invite(uid, now):
+    """Lien d'invitation personnel : une seule personne, valable 7 jours."""
+    chat = os.environ.get("PREMIUM_CHAT_ID")
+    if chat_status(chat, uid) in ("member", "administrator", "creator"):
+        send(uid, "✅ Ton abonnement Premium est actif et tu es déjà dans la chaîne Premium.")
+        return True
+    tg("unbanChatMember", {"chat_id": chat, "user_id": uid, "only_if_banned": "true"}, tries=1)
+    link = tg("createChatInviteLink", {"chat_id": chat, "member_limit": 1, "name": "Stripe",
+                                       "expire_date": now // 1000 + 7 * 86400})
+    if not link or not link.get("invite_link"):
+        send(uid, "✅ Paiement bien reçu, merci ! Ton accès arrive au prochain passage du bot (15 minutes environ).")
+        return False
+    send(uid, "✅ Merci, ton abonnement Premium est actif !\n\nRejoins la chaîne Premium avec ce lien personnel "
+              f"(une seule personne, valable 7 jours) :\n{html.escape(link['invite_link'])}\n\n"
+              "Lien perdu ? Envoie /premium.")
+    return True
+
+
+def stripe_sync(cfg, state, now, people=None):
+    """Ajoute les nouveaux abonnés à la chaîne Premium et retire ceux dont l'abonnement est fini."""
+    if people is None:
+        people = stripe_people()
+    chat = os.environ.get("PREMIUM_CHAT_ID")
+    if people is None or not chat or not os.environ.get("TELEGRAM_TOKEN"):
+        return
+    st = state.setdefault("stripe", {"done": []})
+    done = set(st["done"])
+    link, portal, _ = premium_cfg(cfg)
+    for uid, p in people.items():
+        new = [s for s in p["sessions"] if s not in done]
+        if new and (not p["active"] or premium_invite(uid, now)):
+            st["done"] += new
+            done.update(new)
+        if not p["active"] and now - p["ended"] < 40 * DAY:
+            if chat_status(chat, uid) in ("member", "restricted"):  # jamais un administrateur
+                tg("banChatMember", {"chat_id": chat, "user_id": uid})
+                tg("unbanChatMember", {"chat_id": chat, "user_id": uid, "only_if_banned": "true"})
+                send(uid, "Ton abonnement Premium est terminé : tu as été retiré de la chaîne Premium. "
+                          "Merci d'avoir été abonné ! Pour revenir, envoie /premium.")
+    del st["done"][:-3000]
+
+
+def premium_reply(cfg, uid, now):
+    link, portal, price = premium_cfg(cfg)
+    if not link:
+        return "⏳ L'abonnement Premium arrive bientôt. En attendant, rejoins la chaîne gratuite : " + cfg.get("free_url", "")
+    p = (stripe_people() or {}).get(uid)
+    if p and p["active"]:
+        premium_invite(uid, now)
+        return f"Pour gérer ou arrêter ton abonnement : {portal}" if portal else None
+    sep = "&" if "?" in link else "?"
+    return (f"💎 PrixBug Premium : {price} par mois, sans engagement.\n"
+            "• Toutes les erreurs de prix, dès qu'elles sont vérifiées\n"
+            "• Alertes sur mesure illimitées\n\n"
+            f"Paiement sécurisé par Stripe (carte, Apple Pay) :\n{html.escape(link + sep + 'client_reference_id=tg' + uid)}\n\n"
+            "Ce lien est personnel : tu recevras ici ton accès à la chaîne Premium "
+            "dans les 15 minutes qui suivent le paiement.")
+
+
+def portal_reply(cfg):
+    portal = premium_cfg(cfg)[1]
+    if not portal:
+        return "Pour arrêter ton abonnement, réponds simplement ici : on s'en occupe."
+    return (f"Pour arrêter ton abonnement ou changer de carte : {portal}\n"
+            "(connexion avec l'e-mail donné au paiement). Ton accès reste ouvert jusqu'à la fin du mois payé.")
+
+
 # ---------- Passage ----------
 
 def paris_day(ms):
@@ -873,8 +1058,8 @@ def teaser(d, cfg):
     else:
         bits.append(f"({html.escape(d.get('c') or 'Autre')})")
     text = " ".join(bits)
-    if cfg.get("subscribe_url"):
-        text += f'\n<a href="{html.escape(cfg["subscribe_url"])}">S\'abonner pour la recevoir tout de suite</a>'
+    if subscribe_url(cfg):
+        text += f'\n<a href="{html.escape(subscribe_url(cfg))}">S\'abonner pour la recevoir tout de suite</a>'
     return text
 
 
@@ -898,6 +1083,10 @@ def run(cfg, state, raws=None, now=None, history=None):
         handle_updates(cfg, state, now, updates=raws.get("_updates"))
     except Exception as e:
         print("Messages du bot ignorés :", e, file=sys.stderr)
+    try:
+        stripe_sync(cfg, state, now)
+    except Exception as e:
+        print("Abonnements Stripe non vérifiés :", e, file=sys.stderr)
 
     found = []
     for src in cfg.get("sources", []):
@@ -1556,7 +1745,7 @@ def main():
         state["members"] = members
     save(state_path, state)
     save(os.path.join(ROOT, "docs", "deals.json"),
-         {"updated": now, "free_url": cfg.get("free_url", ""), "subscribe_url": cfg.get("subscribe_url", ""),
+         {"updated": now, "free_url": cfg.get("free_url", ""), "subscribe_url": subscribe_url(cfg),
           "bot_username": cfg.get("bot_username", ""),
           "products": sum(state.get("products", {}).values()),
           "members": state.get("members", 0) if state.get("members", 0) >= cfg.get("show_members_from", 50) else 0,
