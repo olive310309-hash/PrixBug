@@ -1,0 +1,37 @@
+name: Publier le site (version brouillée)
+# Publie sur GitHub Pages une copie de docs/ dont le code est compressé et brouillé.
+# Réglage à faire une seule fois : Settings > Pages > Source : « GitHub Actions ».
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**", "outils/brouiller-site.sh", ".github/workflows/publier-site.yml"]
+  workflow_run:
+    workflows: ["Veille PrixBug"]   # après chaque veille (nouvelles annonces)
+    types: [completed]
+  workflow_dispatch: {}
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - name: Brouiller le code
+        run: outils/brouiller-site.sh _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: _site}
+      - id: deploiement
+        uses: actions/deploy-pages@v4
