@@ -36,7 +36,7 @@
   {"@type":"Question","name":"Ma commande sera-t-elle livrée ?","acceptedAnswer":{"@type":"Answer","text":"Pas forcément. Le vendeur peut annuler une vente à prix dérisoire et vous rembourser. Certaines commandes passent, d'autres non."}},
   {"@type":"Question","name":"Que veut dire « fiabilité 45 % » ?","acceptedAnswer":{"@type":"Answer","text":"C'est notre estimation de la probabilité que le marchand honore la commande, d'après l'ampleur de la baisse et ce qu'il a fait lors de ses erreurs précédentes. C'est une estimation, pas une garantie."}},
   {"@type":"Question","name":"Comment marche le parrainage ?","acceptedAnswer":{"@type":"Answer","text":"Envoyez /parrainage au bot PrixBug pour obtenir votre lien. 3 amis qui ouvrent le bot grâce à lui vous offrent 7 jours d'alertes en avant-première, et chaque ami qui s'abonne à Premium 30 jours d'alertes sur mesure illimitées."}},
-  {"@type":"Question","name":"Comment résilier l'abonnement Premium ?","acceptedAnswer":{"@type":"Answer","text":"Depuis Telegram, dans les paramètres de la chaîne Premium. L'abonnement s'arrête à la fin du mois en cours."}}
+  {"@type":"Question","name":"Comment résilier l'abonnement Premium ?","acceptedAnswer":{"@type":"Answer","text":"Envoyez /resilier au bot PrixBug : il vous donne le lien Stripe pour arrêter en un clic. L'accès reste ouvert jusqu'à la fin du mois payé."}}
  ]}
 ]}
 </script>
@@ -343,15 +343,15 @@ footer .wrap{display:flex;gap:10px 30px;flex-wrap:wrap;justify-content:space-bet
   </div>
   <div class="glass plan best">
    <h3 class="disp" style="margin:0">Premium</h3>
-   <div class="amt">250 Stars <small>par mois, environ 5 €</small></div>
+   <div class="amt">4,99 € <small>par mois, sans engagement</small></div>
    <ul>
     <li><svg aria-hidden="true"><use href="#check"/></svg>Toutes les erreurs de prix, sans limite</li>
     <li><svg aria-hidden="true"><use href="#check"/></svg>Dès qu'elles sont vérifiées</li>
     <li><svg aria-hidden="true"><use href="#check"/></svg>Alertes sur mesure illimitées</li>
     <li><svg aria-hidden="true"><use href="#check"/></svg>Message mis à jour quand l'offre expire</li>
-    <li><svg aria-hidden="true"><use href="#check"/></svg>Résiliable à tout moment depuis Telegram</li>
+    <li><svg aria-hidden="true"><use href="#check"/></svg>Résiliable en un clic (envoyez /resilier au bot)</li>
    </ul>
-   <a class="cta tgpro" href="#alertes">S'abonner sur Telegram</a>
+   <a class="cta tgpro" href="#alertes">Passer Premium</a>
   </div>
  </div>
  <div class="glass refer">
@@ -370,7 +370,7 @@ footer .wrap{display:flex;gap:10px 30px;flex-wrap:wrap;justify-content:space-bet
   <details class="glass"><summary>Ma commande sera-t-elle livrée ?</summary><p>Pas forcément. Le vendeur peut annuler une vente à prix dérisoire et vous rembourser. Certaines commandes passent, d'autres non.</p></details>
   <details class="glass"><summary>Que veut dire « fiabilité 45 % » ?</summary><p>C'est notre estimation de la probabilité que le marchand honore la commande, d'après l'ampleur de la baisse et ce qu'il a fait lors de ses erreurs précédentes. C'est une estimation, pas une garantie.</p></details>
   <details class="glass"><summary>Comment marche le parrainage ?</summary><p>Envoyez /parrainage au bot PrixBug pour obtenir votre lien. 3 amis qui ouvrent le bot grâce à lui vous offrent 7 jours d'alertes en avant-première, et chaque ami qui s'abonne à Premium 30 jours d'alertes sur mesure illimitées.</p></details>
-  <details class="glass"><summary>Comment résilier l'abonnement Premium ?</summary><p>Depuis Telegram, dans les paramètres de la chaîne Premium. L'abonnement s'arrête à la fin du mois en cours.</p></details>
+  <details class="glass"><summary>Comment résilier l'abonnement Premium ?</summary><p>Envoyez /resilier au bot PrixBug : il vous donne le lien Stripe pour arrêter en un clic. L'accès reste ouvert jusqu'à la fin du mois payé.</p></details>
  </div>
 </div></section>
 

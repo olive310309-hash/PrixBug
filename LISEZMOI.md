@@ -34,8 +34,8 @@ Tant que les étapes 1 à 6 ne sont pas faites, la veille tourne « à blanc » 
 
 1. **Bot Telegram** (5 min) : dans Telegram, cherche `@BotFather` (coche bleue), écris `/newbot`, donne un nom affiché (« PrixBug alertes ») puis un identifiant qui finit par `bot` (« PrixBugAlertesBot »). BotFather répond avec un jeton du type `123456789:AAH…`. Garde-le secret : il donne le contrôle du bot.
 2. **Chaîne gratuite** : dans Telegram, crayon (ou menu) puis « Nouvelle chaîne », nom « PrixBug – Erreurs de prix », type **publique**, lien `t.me/prixbug` (ou proche s'il est pris). Puis Gérer la chaîne, Administrateurs, Ajouter un administrateur, cherche ton bot et laisse coché « Publier des messages ».
-3. **Chaîne Premium** : même chose, mais type **privée**, nom « PrixBug Premium ». Ajoute aussi le bot comme administrateur avec le droit de publier.
-4. **Abonnement payant**, sans code : dans la chaîne Premium, va dans Gérer la chaîne, Invitations, Créer un lien, puis active « Exiger un abonnement » à 250 Stars par mois (environ 5 € pour l'abonné). Telegram encaisse, renouvelle chaque mois et retire ceux qui arrêtent de payer. Mets ce lien dans `subscribe_url` de `config.json`, et le lien de la chaîne gratuite dans `free_url`.
+3. **Chaîne Premium** : même chose, mais type **privée**, nom « PrixBug Premium ». Ajoute aussi le bot comme administrateur, en laissant tous ses droits cochés : il doit pouvoir publier, inviter des abonnés et en retirer (pour donner et reprendre l'accès des abonnés Stripe).
+4. **Abonnement payant** : par Stripe, voir la partie « Premium payé par Stripe » plus bas. Tant qu'il n'est pas prêt, le site affiche « Premium bientôt disponible ». Mets déjà le lien de la chaîne gratuite dans `free_url` de `config.json`.
 5. **Compte GitHub et dépôt public** « prixbug » : envoie tous les fichiers de ce dossier. Un dépôt public donne les minutes de calcul et l'hébergement du site gratuitement. Aucun secret n'est dans les fichiers.
 6. **Secrets** : dans Settings, puis Secrets and variables, puis Actions, bouton « New repository secret », ajoute :
    - `TELEGRAM_TOKEN` : le jeton de BotFather ;
@@ -44,7 +44,7 @@ Tant que les étapes 1 à 6 ne sont pas faites, la veille tourne « à blanc » 
    - **Test** : onglet Actions, « Tester Telegram », Run workflow. Le test vérifie le jeton, trouve les chaînes, contrôle que le bot peut y publier et y poste un message de test. Chaque ligne ❌ dit quoi corriger ; les lignes ⚠️ donnent les valeurs à recopier dans `config.json` (`bot_username`, `free_url`).
 7. **Site** : dans Settings, puis Pages, à « Source », choisis **GitHub Actions**. Le site est alors publié par l'action « Publier le site » à chaque changement et après chaque veille, avec un code compressé et brouillé (outil `outils/brouiller-site.sh`) pour qu'il soit difficile à copier. Le dossier `docs/` reste la version lisible, à modifier normalement. Le dépôt étant public, ses fichiers restent lisibles sur GitHub : le fichier `LICENSE` et les mentions légales interdisent toute copie.
 8. **Nom de domaine** (environ 10 € par an, chez OVH, Gandi ou Cloudflare) : relie-le dans Settings, puis Pages, Custom domain, et coche « Enforce HTTPS ». Mets l'adresse dans `site_url` : au passage suivant, la veille remplace l'adresse provisoire `https://prixbug.fr` dans tout le site (balises de partage, sitemap, robots.txt).
-9. **Bot** : renseigne `bot_username` (sans @) dans `config.json`. Dans @BotFather, `/setcommands` : `prefs - Mes réglages`, `stop - Couper les alertes`, `reprendre - Relancer les alertes`, `parrainage - Mon lien de parrainage`.
+9. **Bot** : renseigne `bot_username` (sans @) dans `config.json`. Dans @BotFather, `/setcommands` : `prefs - Mes réglages`, `stop - Couper les alertes`, `reprendre - Relancer les alertes`, `parrainage - Mon lien de parrainage`, `premium - S'abonner à Premium`, `resilier - Arrêter mon abonnement`.
 10. **Affiliation** : inscris-toi sur Amazon Partenaires, Awin et Effiliation. Un site en ligne est demandé à l'inscription, d'où l'étape 7 d'abord. Ensuite :
    - mets ton identifiant Amazon dans `amazon_tag` ;
    - `config.json` contient déjà une source prête par réseau (Awin pour Fnac, Darty, Cdiscount ; Rakuten pour Decathlon ; Effiliation, Kwanko, CJ, TradeDoubler). Pour chaque programme accepté, colle l'adresse de son flux produits dans `url` et passe `enabled` à `true`. Sur Awin, coche les colonnes `merchant_deep_link` (pour la vérification) et `merchant_image_url` (pour la photo). **Sans au moins un flux produits, la veille ne publie rien.**
@@ -55,15 +55,40 @@ Tant que les étapes 1 à 6 ne sont pas faites, la veille tourne « à blanc » 
 
 Pour tester sans attendre : onglet Actions, puis « Veille PrixBug », puis Run workflow.
 
+## Premium payé par Stripe
+
+**Comment ça marche, pour l'abonné.** Il clique sur « Passer Premium » (site ou teaser de la chaîne gratuite). Ça ouvre le bot, qui lui donne un lien de paiement Stripe personnel (4,99 € par mois, carte ou Apple Pay). Dans les 15 minutes qui suivent le paiement, le bot lui envoie un lien d'invitation vers la chaîne Premium, valable pour une seule personne. S'il arrête de payer ou résilie (`/resilier` donne le lien Stripe), le bot le retire de la chaîne à la fin du mois payé et le prévient. Lien d'invitation perdu : `/premium` en renvoie un.
+
+**Comment ça marche, côté technique.** Pas de serveur : la veille, qui tourne déjà toutes les 15 minutes, lit dans Stripe qui a payé, avec une clé **en lecture seule** (elle ne peut ni rembourser ni rien modifier). Le lien entre un paiement et un compte Telegram passe par le paramètre `client_reference_id` du lien de paiement. Aucune donnée Stripe n'est écrite dans `state.json` (le dépôt est public) : seulement les numéros des paiements déjà traités.
+
+**Ce que tu dois faire (une seule fois) :**
+
+1. **Statut** : vendre un abonnement régulièrement est une activité commerciale. Déclare une micro-entreprise (gratuit) sur `formalites.entreprises.gouv.fr`. Tu reçois ton numéro SIRET en une à quatre semaines.
+2. **Compte Stripe** : inscris-toi sur `stripe.com/fr`, choisis « Entreprise individuelle », donne ton SIRET, une pièce d'identité et ton IBAN.
+3. **Produit** : dans Stripe, Catalogue de produits, Ajouter un produit : « PrixBug Premium », prix récurrent de 4,99 € par mois.
+4. **Lien de paiement** : sur ce produit, « Créer un lien de paiement ». Copie le lien `https://buy.stripe.com/...` dans `premium` > `payment_link` de `config.json`.
+5. **Portail client** (pour que les abonnés résilient seuls) : Paramètres, Facturation, Portail client, active-le et laisse « Annuler les abonnements » à la fin de la période. Copie le lien de connexion `https://billing.stripe.com/p/login/...` dans `premium` > `portal_url`.
+6. **Clé en lecture seule** : Développeurs, Clés API, « Créer une clé limitée ». Mets **Lecture** sur « Checkout Sessions » et sur « Subscriptions », rien d'autre. Copie la clé `rk_live_...` dans un nouveau secret GitHub `STRIPE_SECRET_KEY`.
+7. **Test** : onglet Actions, « Tester Telegram », Run workflow. Il vérifie aussi la clé Stripe et les droits du bot dans la chaîne Premium. Pour un essai sans argent, fais d'abord les étapes 3 à 6 en « mode test » de Stripe (carte `4242 4242 4242 4242`), puis refais-les en mode réel.
+8. **Mentions légales** : une fois le SIRET reçu, remplace dans `docs/mentions-legales.html` le paragraphe « particulier à titre non professionnel » par ton nom, ton adresse (ou celle d'une domiciliation) et ton SIRET. Ajoute aussi des conditions de vente : c'est obligatoire pour vendre.
+
+**Ce qui reste manuel ou à savoir :**
+
+- L'accès arrive dans les 15 minutes environ après le paiement, pas à la seconde (GitHub peut décaler un passage de quelques minutes).
+- Remboursement, litige, carte refusée : ça se gère dans le tableau de bord Stripe (ou l'application Stripe sur iPhone). Si tu annules un abonnement là-bas, le bot retire la personne tout seul.
+- Quelqu'un qui paie avec un lien copié chez un autre utilisateur donne l'accès à cet autre utilisateur : le lien du bot dit qu'il est personnel.
+- Les personnes que tu ajoutes toi-même à la chaîne Premium ne sont jamais retirées par le bot.
+
 ## Coûts
 
 | Poste | Coût |
 | --- | --- |
 | GitHub (veille + site, dépôt public) | 0 € |
-| Telegram (bot + chaînes + abonnement Stars) | 0 €, mais Telegram et les stores prélèvent environ 35 % : sur 250 Stars, tu touches environ 3,25 $ |
+| Telegram (bot + chaînes) | 0 € |
+| Stripe (abonnement Premium) | pas d'abonnement fixe ; environ 0,36 € par paiement de 4,99 € avec une carte européenne (1,5 % + 0,25 €, plus 0,7 % pour la gestion des abonnements). Tu touches environ 4,63 € |
 | Nom de domaine | environ 10 € par an |
 
-Les Stars se retirent via Fragment, en TON, avec un minimum de 1 000 Stars et un délai de 21 jours la première fois. Au-delà d'environ 100 abonnés, passer à Stripe (1,5 % + 0,25 € par paiement en Europe) rapportera plus, mais demande un petit serveur pour gérer les accès.
+Stripe verse l'argent en euros sur ton compte bancaire, automatiquement, quelques jours après chaque paiement (7 jours pour les tout premiers, puis plus vite). Vérifie les tarifs du moment sur stripe.com/fr/pricing.
 
 ## Limites à connaître
 
@@ -80,4 +105,4 @@ Mesures Lighthouse 13 (10 décembre 2026, sur ordinateur et mobile) : 100 en per
 
 ## Tests
 
-`python3 tests/test_veille.py` (35 tests, lancés aussi avant chaque passage de la veille) vérifie sans connexion réseau : les formats de prix français et anglais, un état abîmé, les liens douteux, les critères, la vérification sur la page du marchand (prix changé, rupture de stock), la photo, le quota gratuit, le marquage « expirée », le masquage sur le site, les liens affiliés, le score de fiabilité, les alertes sur mesure, le parrainage, les flux de chaque format (CSV à point-virgule, XML Google Shopping compressé), les colonnes manquantes, l'historique SQLite l'intervalle de relecture des gros flux, le compteur d'économies et la durée de vie des erreurs, le test de configuration Telegram (jeton refusé, chaîne introuvable, bot non administrateur), les fiches d'erreurs, le palmarès et le sitemap (titres échappés, Premium jamais dévoilée avant 24 h, pages supprimées quand elles sortent de l'archive), la signature OAuth de X (exemple officiel), la publication Bluesky (positions du lien en octets), le non-doublon sur les réseaux et le parrainage « 3 amis ».
+`python3 tests/test_veille.py` (42 tests, lancés aussi avant chaque passage de la veille) vérifie sans connexion réseau : les formats de prix français et anglais, un état abîmé, les liens douteux, les critères, la vérification sur la page du marchand (prix changé, rupture de stock), la photo, le quota gratuit, le marquage « expirée », le masquage sur le site, les liens affiliés, le score de fiabilité, les alertes sur mesure, le parrainage, les flux de chaque format (CSV à point-virgule, XML Google Shopping compressé), les colonnes manquantes, l'historique SQLite l'intervalle de relecture des gros flux, le compteur d'économies et la durée de vie des erreurs, le test de configuration Telegram (jeton refusé, chaîne introuvable, bot non administrateur), les fiches d'erreurs, le palmarès et le sitemap (titres échappés, Premium jamais dévoilée avant 24 h, pages supprimées quand elles sortent de l'archive), la signature OAuth de X (exemple officiel), la publication Bluesky (positions du lien en octets), le non-doublon sur les réseaux le parrainage « 3 amis » et le Premium Stripe (lien de paiement personnel, accès envoyé une seule fois, retrait à la fin de l'abonnement sans jamais toucher un administrateur, lecture des pages de Stripe).

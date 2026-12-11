@@ -15,3 +15,4 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           PREMIUM_CHAT_ID: ${{ secrets.PREMIUM_CHAT_ID }}
           FREE_CHAT_ID: ${{ secrets.FREE_CHAT_ID }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}

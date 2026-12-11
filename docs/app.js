@@ -99,7 +99,7 @@ function load(){return fetch("deals.json",{cache:"no-store"}).then(r=>{if(!r.ok)
  life=j.life&&Number.isFinite(j.life.med_min)?j.life:null;
  setSaved(j.savings);
  const sub=https(j.subscribe_url),fr=https(j.free_url);
- document.querySelectorAll(".tgpro").forEach(a=>{if(sub){a.href=sub;a.target="_blank";a.rel="noopener";a.removeAttribute("aria-disabled");a.textContent="S'abonner sur Telegram"}else{a.removeAttribute("href");a.setAttribute("aria-disabled","true");a.textContent="Premium bientôt disponible"}});
+ document.querySelectorAll(".tgpro").forEach(a=>{if(sub){a.href=sub;a.target="_blank";a.rel="noopener";a.removeAttribute("aria-disabled");a.textContent="Passer Premium"}else{a.removeAttribute("href");a.setAttribute("aria-disabled","true");a.textContent="Premium bientôt disponible"}});
  if(fr)document.querySelectorAll(".tgfree").forEach(a=>{a.href=fr;a.target="_blank";a.rel="noopener"});
  bot=/^[A-Za-z0-9_]{5,32}$/.test(j.bot_username||"")?j.bot_username:"";build();
  if(bot)document.querySelectorAll(".tgbot").forEach(a=>{a.href="https://t.me/"+bot;a.target="_blank";a.rel="noopener"});
