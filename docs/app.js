@@ -65,6 +65,7 @@ function render(){
  $("#grid").querySelectorAll("img[data-c]").forEach(im=>im.addEventListener("error",()=>{const t=document.createElement("template");t.innerHTML=icon(im.dataset.c);im.replaceWith(t.content)},{once:true}));
 }
 for(const id of["#q","#cat","#min","#sort"])$(id).addEventListener("input",render);
+$("#qf").addEventListener("submit",e=>{e.preventDefault();render();$("#q").blur();const g=$("#grid"),r=g.getBoundingClientRect();if(r.top<0||r.top>innerHeight*.6)g.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"})});
 document.querySelectorAll("#fil .toggle button").forEach(b=>b.addEventListener("click",()=>{status=b.dataset.s;setToggle();render()}));
 $("#grid").addEventListener("click",e=>{if(e.target.id==="showall"){status="all";setToggle();render()}const b=e.target.closest("[data-share]");if(b)openShare(b.dataset.share,b)});
 let bot="";
@@ -85,7 +86,7 @@ function build(){
  if(bot){a.href="https://t.me/"+bot+"?start="+p;a.target="_blank";a.rel="noopener";a.removeAttribute("aria-disabled")}
  else{a.href="#mesure";a.setAttribute("aria-disabled","true");$("#bnote").textContent="Le bouton s'activera dès la mise en ligne du bot Telegram. Gratuit : 3 alertes sur mesure par jour. Premium : illimité."}
 }
-$("#builder").addEventListener("input",build);$("#builder").addEventListener("submit",e=>e.preventDefault());
+$("#builder").addEventListener("input",build);$("#builder").addEventListener("submit",e=>{e.preventDefault();build();document.activeElement&&document.activeElement.blur();setTimeout(()=>$("#bgo").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"center"}),250)});
 $("#bgo").addEventListener("click",e=>{if(!bot)e.preventDefault()});
 setTimeout(build,0);
 render();
