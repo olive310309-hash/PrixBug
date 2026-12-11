@@ -69,6 +69,7 @@ nav a{text-decoration:none;color:var(--mut);font-weight:600;font-size:15px;paddi
 nav a:hover{color:var(--ink);background:var(--glass)}
 .cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 26px;border-radius:999px;border:0;background:var(--vio);color:#fff;font:600 16px Inter,sans-serif;text-decoration:none;cursor:pointer;box-shadow:0 0 0 1px rgba(185,164,255,.25),0 12px 40px -6px rgba(109,58,224,.75);white-space:nowrap}
 .cta:hover{background:#7c4cf0}
+.cta[aria-disabled=true]{opacity:.55;cursor:default;box-shadow:none;background:var(--vio)}
 .bar .cta{min-height:44px;padding:10px 18px;font-size:15px}
 .ghost{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 18px;border-radius:999px;border:1px solid var(--edge);background:var(--glass);color:var(--ink);font:600 15px Inter,sans-serif;text-decoration:none;cursor:pointer}
 .ghost:hover{border-color:rgba(185,164,255,.4)}
@@ -211,7 +212,7 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:600;margin-bottom:10px}
 footer{margin-top:80px;border-top:1px solid rgba(255,255,255,.07);padding:26px 0 40px;color:var(--mut);font-size:13px}
 footer .wrap{display:flex;gap:10px 30px;flex-wrap:wrap;justify-content:space-between}
 @media(max-width:900px){.hofl{grid-template-columns:minmax(0,1fr)}.method{grid-template-columns:minmax(0,1fr)}.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.filters .q,.filters .toggle{grid-column:1/-1}.steps,.rules{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:640px){.saved{text-align:center}.live{margin-left:0}.brow{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats div:nth-child(3){border:0}.plans{grid-template-columns:minmax(0,1fr)}nav,.bar .cta{display:none}}
+@media(max-width:640px){.saved{text-align:center}.live{display:flex;width:max-content;margin:8px 0 0}.bar>div{padding-bottom:6px}nav{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:0 -12px}nav::-webkit-scrollbar{display:none}nav a{flex:none;white-space:nowrap;font-size:14px;padding:10px 11px}.brow{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats div:nth-child(3){border:0}.plans{grid-template-columns:minmax(0,1fr)}.bar .cta{display:none}}
 </style>
 </head>
 <body>
@@ -251,19 +252,19 @@ footer .wrap{display:flex;gap:10px 30px;flex-wrap:wrap;justify-content:space-bet
  <p class="lead">Notre veille repère les prix effondrés d'au moins 70 % et vérifie chacun sur la page du marchand avant de vous l'envoyer.</p>
  <div class="acts"><a class="cta tgfree" href="#alertes">Rejoindre la chaîne Telegram</a><a class="ghost" href="#fil">Voir les erreurs du moment</a></div>
  <p class="members" id="members" aria-live="polite"></p>
- <div class="glass stats" id="stats" aria-live="polite"><div><b>—</b><span>erreurs actives</span></div><div><b>—</b><span>repérées en 24 h</span></div><div><b>—</b><span>plus forte baisse active</span></div><div><b>—</b><span>réservées aux abonnés</span></div></div>
- <div class="glass saved" id="saved"><b id="savedv">0&nbsp;€</b><span><strong>économisés par les membres</strong><span id="savedn">Le compteur démarre avec les premières commandes déclarées expédiées.</span></span></div>
+ <div class="glass stats" id="stats" hidden aria-live="polite"><div><b>—</b><span>erreurs actives</span></div><div><b>—</b><span>repérées en 24 h</span></div><div><b>—</b><span>plus forte baisse active</span></div><div><b>—</b><span>réservées aux abonnés</span></div></div>
+ <div class="glass saved" id="saved" hidden><b id="savedv">0&nbsp;€</b><span><strong>économisés par les membres</strong><span id="savedn">Le compteur démarre avec les premières commandes déclarées expédiées.</span></span></div>
 </header>
 
 <main>
 <noscript><p class="wrap" style="color:var(--lav)">Activez JavaScript pour afficher le fil des erreurs de prix. Les alertes Telegram fonctionnent sans.</p></noscript>
 <section id="fil"><div class="wrap">
- <h2>Erreurs <span class="l">du moment</span><span class="live"><i></i>En direct</span></h2>
+ <h2>Erreurs <span class="l">du moment</span><span class="live" id="live" hidden><i></i>En direct</span></h2>
  <p class="sub">Chaque carte mène directement à la page produit du marchand.</p>
  <div class="glass filters">
   <form class="q" id="qf" role="search" action="#fil"><label for="q">Rechercher</label><div class="qr"><input id="q" type="search" enterkeyhint="search" placeholder="Produit ou marchand" autocomplete="off"><button type="submit" class="qb" aria-label="Lancer la recherche"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>Rechercher</span></button></div></form>
   <div><label for="cat">Catégorie</label><select id="cat"></select></div>
-  <div><label for="min">Baisse minimale</label><select id="min"><option value="0">Toutes</option><option value="70">−70 % et plus</option><option value="80">−80 % et plus</option><option value="90">−90 % et plus</option></select></div>
+  <div><label for="min">Baisse minimale</label><select id="min"><option value="0">Toutes (−70 % et plus)</option><option value="80">−80 % et plus</option><option value="90">−90 % et plus</option></select></div>
   <div><label for="sort">Trier par</label><select id="sort"><option value="new">Plus récentes</option><option value="drop">Plus grosse baisse</option><option value="price">Prix le plus bas</option></select></div>
   <div class="toggle" role="group" aria-label="Statut"><button data-s="live" aria-pressed="true">Actives</button><button data-s="all" aria-pressed="false">Toutes</button></div>
  </div>
@@ -391,7 +392,7 @@ footer .wrap{display:flex;gap:10px 30px;flex-wrap:wrap;justify-content:space-bet
 
 <footer><div class="wrap">
  <span>PrixBug ne vend rien et ne garantit ni le prix ni la livraison. Certains liens sont affiliés : nous touchons une commission, sans surcoût pour vous.</span>
- <span><a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a></span>
+ <span><a href="palmares.html">Palmarès</a> · <a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a></span>
 </div></footer>
 
 <dialog class="sh" id="sh" aria-labelledby="shh"><h3 id="shh">Partager cette erreur</h3><p class="note" style="margin:0">Une image ou une vidéo prête pour TikTok, Instagram ou WhatsApp.</p>

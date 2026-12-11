@@ -54,6 +54,7 @@ function render(){
  try{localStorage.setItem("pb2",JSON.stringify({cat,min,sort,status}))}catch(e){}
  const active=deals.filter(d=>!d.exp),today=deals.filter(d=>Date.now()-d.at<864e5);
  const best=active.reduce((m,d)=>Math.max(m,dropOf(d)??0),0);
+ $("#stats").hidden=$("#live").hidden=!active.length;
  $("#stats").innerHTML=`<div><b>${active.length}</b><span>erreurs actives</span></div><div><b>${today.length}</b><span>repérées en 24 h</span></div><div><b>${best?"−"+best+" %":"—"}</b><span>plus forte baisse active</span></div><div><b>${deals.filter(d=>d.locked).length}</b><span>réservées aux abonnés</span></div>`;
  let list=deals.filter(d=>(status==="all"||!d.exp)&&(!cat||d.c===cat)&&(min===0||(dropOf(d)??-1)>=min)&&(!q||(!d.locked&&((d.t||"")+" "+(d.m||"")).toLowerCase().includes(q))));
  list.sort(sort==="drop"?(a,b)=>(dropOf(b)??-1)-(dropOf(a)??-1):sort==="price"?(a,b)=>(a.p1??1e9)-(b.p1??1e9):(a,b)=>b.at-a.at);
@@ -68,7 +69,7 @@ for(const id of["#q","#cat","#min","#sort"])$(id).addEventListener("input",rende
 $("#qf").addEventListener("submit",e=>{e.preventDefault();render();$("#q").blur();const g=$("#grid"),r=g.getBoundingClientRect();if(r.top<0||r.top>innerHeight*.6)g.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"})});
 document.querySelectorAll("#fil .toggle button").forEach(b=>b.addEventListener("click",()=>{status=b.dataset.s;setToggle();render()}));
 $("#grid").addEventListener("click",e=>{if(e.target.id==="showall"){status="all";setToggle();render()}const b=e.target.closest("[data-share]");if(b)openShare(b.dataset.share,b)});
-let bot="";
+let bot="";const BNOTE=$("#bnote").textContent;
 const CL=Object.keys(CATS);
 $("#bcats").innerHTML=CL.map((c,i)=>`<label><input type="checkbox" value="${i}"><span>${c}</span></label>`).join("");
 function payload(){
@@ -83,7 +84,7 @@ function build(){
  const cats=CL.filter((c,i)=>mask>>i&1);
  $("#bsum").textContent="Vous recevrez : "+(cats.length?cats.join(", "):"toutes les catégories")+(used.length?", marques "+used.map(b=>b.replace(/-/g," ")).join(", "):"")+", à partir de −"+$("#bmin").value+" %.";
  const a=$("#bgo");
- if(bot){a.href="https://t.me/"+bot+"?start="+p;a.target="_blank";a.rel="noopener";a.removeAttribute("aria-disabled")}
+ if(bot){a.href="https://t.me/"+bot+"?start="+p;a.target="_blank";a.rel="noopener";a.removeAttribute("aria-disabled");$("#bnote").textContent=BNOTE}
  else{a.href="#mesure";a.setAttribute("aria-disabled","true");$("#bnote").textContent="Le bouton s'activera dès la mise en ligne du bot Telegram. Gratuit : 3 alertes sur mesure par jour. Premium : illimité."}
 }
 $("#builder").addEventListener("input",build);$("#builder").addEventListener("submit",e=>{e.preventDefault();build();document.activeElement&&document.activeElement.blur();setTimeout(()=>$("#bgo").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"center"}),250)});
@@ -98,7 +99,7 @@ function load(){return fetch("deals.json",{cache:"no-store"}).then(r=>{if(!r.ok)
  life=j.life&&Number.isFinite(j.life.med_min)?j.life:null;
  setSaved(j.savings);
  const sub=https(j.subscribe_url),fr=https(j.free_url);
- if(sub)document.querySelectorAll(".tgpro").forEach(a=>{a.href=sub;a.target="_blank";a.rel="noopener"});
+ document.querySelectorAll(".tgpro").forEach(a=>{if(sub){a.href=sub;a.target="_blank";a.rel="noopener";a.removeAttribute("aria-disabled");a.textContent="S'abonner sur Telegram"}else{a.removeAttribute("href");a.setAttribute("aria-disabled","true");a.textContent="Premium bientôt disponible"}});
  if(fr)document.querySelectorAll(".tgfree").forEach(a=>{a.href=fr;a.target="_blank";a.rel="noopener"});
  bot=/^[A-Za-z0-9_]{5,32}$/.test(j.bot_username||"")?j.bot_username:"";build();
  if(bot)document.querySelectorAll(".tgbot").forEach(a=>{a.href="https://t.me/"+bot;a.target="_blank";a.rel="noopener"});
@@ -116,6 +117,7 @@ let tt;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on
 function setSaved(sv){
  const v=Math.max(0,Number(sv&&sv.eur)||0),n=Math.max(0,Math.round(Number(sv&&sv.orders)||0));
  $("#savedn").textContent=n?"D'après "+n.toLocaleString("fr-FR")+" commande"+(n>1?"s":"")+" déclarée"+(n>1?"s":"")+" expédiée"+(n>1?"s":"")+" par les membres, au prix habituel relevé.":"Le compteur démarre avec les premières commandes déclarées expédiées.";
+ $("#saved").hidden=!v;
  const from=saved??0;saved=v;const el=$("#savedv"),fmt=x=>Math.round(x).toLocaleString("fr-FR")+"\u00a0€";
  if(matchMedia("(prefers-reduced-motion: reduce)").matches||from===v){el.textContent=fmt(v);return}
  const t0=performance.now(),dur=1600;const step=t=>{const k=Math.min(1,(t-t0)/dur);el.textContent=fmt(from+(v-from)*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step);
