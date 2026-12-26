@@ -1187,6 +1187,9 @@ def public_deals(cfg, state, now):
     return out
 
 
+# Compteur de visites GoatCounter (sans cookie) : tableau de bord sur https://prixbug.goatcounter.com
+GOATCOUNTER_TAG = '<script data-goatcounter="https://prixbug.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>\n'
+
 # ---------- Leviers d'audience : pages par erreur, palmarès, sitemap, réseaux sociaux ----------
 # Tout est généré en HTML statique (aucun script, aucun traceur) pour rester rapide et bien référencé.
 
@@ -1383,7 +1386,7 @@ def page_shell(base, path, title, desc, body, root="", ld=None, og_type="website
 <link rel="icon" href="{root}favicon.ico" sizes="48x48"><link rel="icon" href="{root}favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{root}apple-touch-icon.png"><link rel="manifest" href="{root}manifest.webmanifest">
 {ld_html}<style>{PAGE_CSS.replace("__R__", root) if not WATER else _page_css_water(root)}</style>
-</head>
+{GOATCOUNTER_TAG}</head>
 <body>
 {GEM_DEFS if not WATER else '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' + WATER["defs"] + '</defs></svg>'}
 <main>
